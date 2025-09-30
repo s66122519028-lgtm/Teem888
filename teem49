@@ -1,0 +1,70 @@
+# airship_autopilot.py
+import time
+import random   # ใช้สำหรับจำลองค่าตอนรันใน VS Code
+try:
+    import RPi.GPIO as GPIO
+    import smbus2  # ใช้กับ I2C Sensor (IMU)
+    real_pi = True
+except ImportError:
+    print("⚠️ Running in simulation mode (VS Code)")
+    real_pi = False
+
+# กำหนดขา GPIO สำหรับมอเตอร์
+MOTOR_LEFT = 17
+MOTOR_RIGHT = 18
+
+def setup_gpio():
+    if real_pi:
+        GPIO.setmode(GPIO.BCM)
+        GPIO.setup(MOTOR_LEFT, GPIO.OUT)
+        GPIO.setup(MOTOR_RIGHT, GPIO.OUT)
+
+# ควบคุมมอเตอร์ (จำลอง)
+def motor_control(left_speed, right_speed):
+    if real_pi:
+        # ส่งสัญญาณ PWM จริงไปยังมอเตอร์
+        print(f"[PI] Motor L={left_speed}, R={right_speed}")
+    else:
+        # โหมดจำลอง
+        print(f"[SIM] Motor L={left_speed}, R={right_speed}")
+
+# อ่านค่า sensor (จำลอง)
+def read_sensors():
+    if real_pi:
+        # ตัวอย่าง: อ่าน ultrasonic sensor หรือ IMU
+        distance = 50  # cm (สมมติค่า)
+        angle = 0      # องศา
+    else:
+        distance = random.randint(30, 100)  # จำลองระยะ
+        angle = random.randint(-10, 10)     # จำลององศา
+    return distance, angle
+
+# อัลกอริทึมควบคุมเบื้องต้น
+def autopilot():
+    setup_gpio()
+    try:
+        while True:
+            distance, angle = read_sensors()
+            print(f"Sensor: distance={distance}cm, angle={angle}°")
+
+            if distance < 40:
+                print("⚠️ Object detected! Turning...")
+                motor_control(-50, 50)  # เลี้ยวหนี
+            elif angle > 5:
+                print("↪️ Correcting right")
+                motor_control(60, 40)
+            elif angle < -5:
+                print("↩️ Correcting left")
+                motor_control(40, 60)
+            else:
+                print("⬆️ Going forward")
+                motor_control(70, 70)
+
+            time.sleep(1)
+    except KeyboardInterrupt:
+        if real_pi:
+            GPIO.cleanup()
+        print("Autopilot stopped.")
+
+if __name__ == "__main__":
+    autopilot()
